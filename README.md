@@ -8,6 +8,14 @@ An intake manifold splits one flow across many outlets. So does this.
 
 ---
 
+## Demo
+
+[![manifold demo: a backend dies under live traffic and no request fails](docs/demo/manifold-demo.jpg)](docs/demo/manifold-demo.mp4)
+
+*Click to play.* A backend is taken down under live traffic; manifold ejects it and the surviving backends absorb its share with zero failed requests. The terminal scene is recreated from output captured verbatim during the [`docker compose` demo](deploy/README.md), and every number on screen is a measurement committed in this repository.
+
+<sub>Made with [/brag](https://github.com/latent-spaces/brag) and [HyperFrames](https://hyperframes.heygen.com/). Music: "Happy Beats / Business Moves Vol. 12" by Sascha Ende ([ende.app](https://ende.app/en)), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sound effects from the /brag library, CC0.</sub>
+
 ## Architecture
 
 ```mermaid

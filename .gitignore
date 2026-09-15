@@ -18,3 +18,7 @@ Thumbs.db
 
 # local scratch (benchmark raw output is committed on purpose; scratch is not)
 /bench/results/scratch/
+
+# /brag working directory: plan, composition and renders. The published video
+# lives under docs/demo/.
+brag-output/
