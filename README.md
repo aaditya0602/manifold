@@ -10,11 +10,19 @@ An intake manifold splits one flow across many outlets. So does this.
 
 ## Demo
 
-[![manifold demo: a backend dies under live traffic and no request fails](docs/demo/manifold-demo.jpg)](docs/demo/manifold-demo.mp4)
+https://github.com/user-attachments/assets/8d22d66c-4737-4a95-a995-c5138f6c9f1b
 
-*Click to play.* A backend is taken down under live traffic; manifold ejects it and the surviving backends absorb its share with zero failed requests. The terminal scene is recreated from output captured verbatim during the [`docker compose` demo](deploy/README.md), and every number on screen is a measurement committed in this repository.
+Under three minutes, with narration and captions. The middle of the video is one continuous 40-second recording: manifold in front of three backends, 20 clients sending requests nonstop, and a failure counter on screen the whole time.
 
-<sub>Made with [/brag](https://github.com/latent-spaces/brag) and [HyperFrames](https://hyperframes.heygen.com/). Music: "Happy Beats / Business Moves Vol. 12" by Sascha Ende ([ende.app](https://ende.app/en)), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sound effects from the /brag library, CC0.</sub>
+| During the run | What manifold did |
+|---|---|
+| One backend is killed with `kill -9` | Took it out of rotation in 0.8 s. The 11 requests that hit it were retried on another backend |
+| Another starts taking 2 s per reply | Opened its circuit breaker, then closed it 5 s later after a test request |
+| The config is reloaded three times | Swapped each one in under load |
+| A config with a typo is loaded | Refused it, named the line, and kept the old config |
+| **Total** | **232,335 requests, 0 failed** |
+
+The video also covers `make demo`, the path a request takes, sticky routing with 300 users, load shedding, and the nginx comparison. Each scene is labelled as a real run, a drawing, or a published result. To try it yourself, follow the [five-minute walkthrough](deploy/README.md).
 
 ## Architecture
 
