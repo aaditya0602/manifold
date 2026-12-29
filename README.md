@@ -230,7 +230,7 @@ This matters, and overclaiming it is the kind of thing an infra interviewer catc
 - **Hop-by-hop header stripping** — `ReverseProxy`, including headers a client names in its own `Connection` header.
 - **Graceful shutdown primitive** — `http.Server.Shutdown`.
 
-**This project implements:** the routing table and match evaluation, the balancing strategies, the retry policy and its safety conditions, the trust model for forwarding headers, per-pool transport construction and backend accounting, config schema/validation/presence-aware defaulting, the drain orchestration across two listeners, active and passive health checking with ejection and readmission, the Prometheus instrumentation, per-upstream circuit breaking, bounded in-flight backpressure, and hot configuration reload with atomic swap and bounded drain — and, in the week ahead, distributed tracing.
+**This project implements:** the routing table and match evaluation, the balancing strategies, the retry policy and its safety conditions, the trust model for forwarding headers, per-pool transport construction and backend accounting, config schema/validation/presence-aware defaulting, the drain orchestration across two listeners, active and passive health checking with ejection and readmission, the Prometheus instrumentation, per-upstream circuit breaking, bounded in-flight backpressure, and hot configuration reload with atomic swap and bounded drain.
 
 ## Limitations
 
@@ -261,7 +261,7 @@ against a 10% threshold. Raw output, including every per-cell JSON and the
 | 50 | consistent_hash | 19,186 | 22,709 | −15.5% | 8.51 ms | 7.74 ms |
 | 200 | round_robin | 22,623 | 27,305 | −17.1% | 31.70 ms | 28.52 ms |
 | 200 | least_conn | 23,989 | 27,305 | −12.1% | 29.88 ms | 28.52 ms |
-| 200 | consistent_hash | 25,172 | 27,305 | **−7.8%** | 26.69 ms | 28.52 ms |
+| 200 | consistent_hash | 25,172 | 27,305 | −7.8% | 26.69 ms | 28.52 ms |
 | 1000 | round_robin | 21,244 | 23,070 | −7.9% | 137.12 ms | 125.75 ms |
 | 1000 | least_conn | 23,969 | 23,070 | **+3.9%** | 111.64 ms | 125.75 ms |
 | 1000 | consistent_hash | 18,942 | 23,070 | −17.9% | 147.22 ms | 125.75 ms |
@@ -269,11 +269,19 @@ against a 10% threshold. Raw output, including every per-cell JSON and the
 **Every 1ms cell lands within 20% of nginx, which was the project's stated
 target.** Error rate was 0.00% in all 90 measurements.
 
-Memory is the clearest win: manifold holds **21–90 MB** RSS against nginx's
-**19–25 MB** at c=50, but nginx stays flat while manifold grows with
-concurrency — Go's per-connection goroutine stacks against nginx's event loop.
-CPU is the clearest loss: **124–163%** against nginx's **90–105%**, so manifold
-buys comparable throughput with meaningfully more CPU.
+**The consistent_hash rows measure a single backend, not three.** At the commit
+benchmarked here the proxy never passed the `hash_on` value to the ring, so
+every request hashed the same empty key. That bug is fixed, and
+`TestConsistentHash_RoutesByConfiguredKey` now covers it end to end. The matrix
+hashes on `client_ip` from a single load generator, so a re-run would still pick
+one backend: read those rows as the cost of the hashing path, not as a spread
+across the pool.
+
+manifold uses more memory and more CPU than nginx. Median RSS is **21–22 MB**
+against nginx's **19 MB** at c=50 and **85–90 MB** against **25 MB** at c=1000:
+Go's per-connection goroutine stacks against nginx's event loop. CPU is
+**124–163%** against nginx's **90–105%**, so comparable throughput costs
+meaningfully more CPU.
 
 ### 25ms backends
 
@@ -308,7 +316,7 @@ stopped there rather than chasing stdlib internals for diminishing returns.
 
 | Target | Result |
 |---|---|
-| Within 20% of nginx at c=1000, 1ms backends | **met** — −7.9% round-robin, +3.9% least-conn, −17.9% consistent-hash |
+| Within 20% of nginx at c=1000, 1ms backends | **met** — −7.9% round-robin, +3.9% least-conn, −17.9% consistent-hash (one backend, see above) |
 | p99 overhead over direct under 2ms at c=200 | **not met** — 6.1 ms (manifold 31.70 ms vs direct 25.61 ms) |
 | Zero dropped connections across 10 hot reloads | **met** — 0 of ~10,000 requests, five consecutive runs |
 | Backend ejection within 2× the health-check interval | **met** — 38–58 ms against a 60 ms target, zero client errors |
