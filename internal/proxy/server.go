@@ -492,6 +492,9 @@ func (s *Server) dispatch(cw *clientWriter, r *http.Request, pool *upstream.Pool
 	// sane config, and a linear scan over three ints beats a map allocation on
 	// every request.
 	tried := make([]int, 0, maxAttempts)
+
+	// "" for every strategy but consistent_hash, which is the only one to read it.
+	hashKey := pool.HashKey(r)
 	var lastErr error
 
 	for attempt := 0; attempt < maxAttempts; attempt++ {
@@ -509,9 +512,7 @@ func (s *Server) dispatch(cw *clientWriter, r *http.Request, pool *upstream.Pool
 		// the weight table it caches per generation and quietly skew the
 		// distribution of ordinary traffic to pay for the exceptional path.
 		c, ok := pool.Strategy().Pick(pool.Gen(), candidates, balance.Request{
-			// hash_on extraction lands with consistent hashing in Week 2;
-			// round_robin ignores this field entirely.
-			HashKey: "",
+			HashKey: hashKey,
 		})
 		if !ok {
 			pi.pm.NoUpstream()

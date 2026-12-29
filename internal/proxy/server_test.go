@@ -96,6 +96,43 @@ func TestRoundRobin_DistributesEvenlyUnderConcurrency(t *testing.T) {
 	}
 }
 
+// TestConsistentHash_RoutesByConfiguredKey goes through the whole proxy on
+// purpose. The ring and the key extractor each have unit tests, and both passed
+// while nothing connected them: every request hashed the empty string, so one
+// backend took all the traffic.
+func TestConsistentHash_RoutesByConfiguredKey(t *testing.T) {
+	const users = 300
+	backends := []*backend{newBackend(t, nil), newBackend(t, nil), newBackend(t, nil)}
+	cfg := simpleConfig(noRetry, backends[0].URL, backends[1].URL, backends[2].URL)
+	cfg.Pools[0].Strategy = config.StrategyConsistentHash
+	cfg.Pools[0].HashOn = "header:X-User"
+	s := newServer(t, cfg)
+
+	send := func(user int) string {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("X-User", fmt.Sprintf("user-%d", user))
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, req)
+		return rec.Header().Get(UpstreamHeader)
+	}
+
+	perBackend := map[string]int{}
+	for u := 0; u < users; u++ {
+		first := send(u)
+		if again := send(u); again != first {
+			t.Errorf("user %d moved from %s to %s with no membership change", u, first, again)
+		}
+		perBackend[first]++
+	}
+	// An even share is 100. The bound is loose because backend ports, and so
+	// ring placement, differ on every run.
+	for _, b := range backends {
+		if n := perBackend[b.URL]; n < 40 {
+			t.Errorf("backend %s got %d of %d users, want a rough third (%v)", b.URL, n, users, perBackend)
+		}
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Failure handling and retries
 // ---------------------------------------------------------------------------

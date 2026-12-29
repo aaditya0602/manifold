@@ -30,6 +30,7 @@ const keepAlivePeriod = 30 * time.Second
 type Pool struct {
 	cfg      config.PoolConfig
 	strategy balance.Strategy
+	hashKey  balance.KeyExtractor
 	backends []*Backend
 
 	// transport is shared by every backend in the pool. One transport per
@@ -77,6 +78,11 @@ func NewPool(cfg config.PoolConfig) (*Pool, error) {
 		return nil, fmt.Errorf("upstream: pool %q: %w", cfg.Name, err)
 	}
 
+	hashKey, err := balance.NewKeyExtractor(cfg.HashOn)
+	if err != nil {
+		return nil, fmt.Errorf("upstream: pool %q: %w", cfg.Name, err)
+	}
+
 	backends := make([]*Backend, 0, len(cfg.Upstreams))
 	seen := make(map[string]int, len(cfg.Upstreams))
 	for i, u := range cfg.Upstreams {
@@ -114,6 +120,7 @@ func NewPool(cfg config.PoolConfig) (*Pool, error) {
 	return &Pool{
 		cfg:       cfg,
 		strategy:  strategy,
+		hashKey:   hashKey,
 		backends:  backends,
 		transport: newTransport(cfg.Transport),
 	}, nil
@@ -151,6 +158,9 @@ func (p *Pool) Name() string { return p.cfg.Name }
 
 // Strategy is the pool's balancing algorithm.
 func (p *Pool) Strategy() balance.Strategy { return p.strategy }
+
+// HashKey extracts the value consistent hashing keys on, per the pool's hash_on.
+func (p *Pool) HashKey(r *http.Request) string { return p.hashKey(r) }
 
 // Gen is the membership generation. Strategies use it to invalidate cached
 // derived state (see balance.Strategy.Pick).
