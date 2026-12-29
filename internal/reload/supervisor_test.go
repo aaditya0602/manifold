@@ -247,6 +247,11 @@ func TestReload_InvalidConfigKeepsServing(t *testing.T) {
 				}()
 			}
 
+			// Without this a fast reload can fail before any goroutine is scheduled.
+			for requests.Load() == 0 {
+				time.Sleep(time.Millisecond)
+			}
+
 			tc.write(t, path, a.URL)
 			err := sup.Reload(path)
 
